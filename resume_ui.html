@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume & LinkedIn Profile Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        .upload-section {
+            padding: 40px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+        }
+
+        .chat-section {
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            background: white;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #28a745;
+            background: #f8fff8;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .messages {
+            flex: 1;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            overflow-y: auto;
+            max-height: 400px;
+            border: 1px solid #e9ecef;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 85%;
+        }
+
+        .message.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.assistant {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-meta {
+            font-size: 0.8em;
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+
+        .sources {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .sources-title {
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .sources-list {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid #e9ecef;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .source-item {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .source-item:last-child {
+            border-bottom: none;
+        }
+
+        .source-info {
+            flex: 1;
+        }
+
+        .source-id {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .source-type {
+            font-size: 0.9em;
+            color: #666;
+            text-transform: capitalize;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .upload-section {
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Resume & LinkedIn Profile Analyzer</h1>
+            <p>AI-powered analysis of resumes and LinkedIn profiles with intelligent Q&A</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Upload Section -->
+            <div class="upload-section">
+                <h2 class="section-title">📄 Upload Resume or Analyze LinkedIn</h2>
+                
+                <div id="uploadStatus"></div>
+
+                <!-- Resume Upload -->
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📤</div>
+                    <h3>Upload Resume</h3>
+                    <p>Drag & drop a PDF or Word document here, or click to browse</p>
+                    <input type="file" id="fileInput" accept=".pdf,.doc,.docx" style="display: none;">
+                </div>
+
+                <div class="form-group">
+                    <label for="sourceId">Source ID (optional)</label>
+                    <input type="text" id="sourceId" class="form-control" placeholder="e.g., john_doe_resume">
+                </div>
+
+                <button id="uploadBtn" class="btn" disabled>Upload Resume</button>
+
+                <!-- LinkedIn Analysis -->
+                <div style="margin-top: 40px;">
+                    <h3 style="margin-bottom: 15px;">🔗 LinkedIn Profile Analysis</h3>
+                    <div class="form-group">
+                        <label for="linkedinUrl">LinkedIn Profile URL</label>
+                        <input type="url" id="linkedinUrl" class="form-control" placeholder="https://linkedin.com/in/username">
+                    </div>
+                    <div class="form-group">
+                        <label for="linkedinSourceId">Source ID (optional)</label>
+                        <input type="text" id="linkedinSourceId" class="form-control" placeholder="e.g., john_doe_linkedin">
+                    </div>
+                    <button id="analyzeLinkedInBtn" class="btn">Analyze LinkedIn Profile</button>
+                </div>
+
+                <button id="refreshSourcesBtn" class="btn btn-secondary">Refresh Sources</button>
+
+                <!-- Sources List -->
+                <div id="sourcesList" class="sources-list" style="display: none;">
+                    <h4>Stored Sources:</h4>
+                    <div id="sourcesContent"></div>
+                </div>
+            </div>
+
+            <!-- Chat Section -->
+            <div class="chat-section">
+                <h2 class="section-title">💬 Ask Questions</h2>
+                
+                <div class="chat-container">
+                    <div id="messages" class="messages">
+                        <div class="message assistant">
+                            <div class="message-meta">Assistant</div>
+                            <div>Hello! Upload a resume or analyze a LinkedIn profile, then ask me questions about the person's experience, skills, education, or career background.</div>
+                        </div>
+                    </div>
+
+                    <div class="chat-input-container">
+                        <input type="text" id="chatInput" class="form-control chat-input" placeholder="Ask about experience, skills, education..." onkeypress="handleChatKeyPress(event)">
+                        <button id="sendBtn" class="btn" onclick="sendMessage()">Send</button>
+                    </div>
+
+                    <div style="margin-top: 15px;">
+                        <label for="chatSourceFilter">Filter by source (optional):</label>
+                        <select id="chatSourceFilter" class="form-control">
+                            <option value="">All sources</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshSources();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+
+            // File upload events
+            uploadArea.addEventListener('click', () => fileInput.click());
+            uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('dragleave', handleDragLeave);
+            uploadArea.addEventListener('drop', handleDrop);
+            fileInput.addEventListener('change', handleFileSelect);
+
+            // Button events
+            document.getElementById('uploadBtn').addEventListener('click', uploadResume);
+            document.getElementById('analyzeLinkedInBtn').addEventListener('click', analyzeLinkedIn);
+            document.getElementById('refreshSourcesBtn').addEventListener('click', refreshSources);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                selectedFile = files[0];
+                updateUploadUI();
+            }
+        }
+
+        function handleFileSelect(e) {
+            selectedFile = e.target.files[0];
+            updateUploadUI();
+        }
+
+        function updateUploadUI() {
+            const uploadArea = document.getElementById('uploadArea');
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            if (selectedFile) {
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">✅</div>
+                    <h3>File Selected</h3>
+                    <p><strong>${selectedFile.name}</strong></p>
+                    <p>Size: ${(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                `;
+                uploadBtn.disabled = false;
+            }
+        }
+
+        async function uploadResume() {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            const sourceId = document.getElementById('sourceId').value;
+            if (sourceId) {
+                formData.append('source_id', sourceId);
+            }
+
+            showStatus('Uploading and processing resume...', 'info');
+            
+            try {
+                const response = await fetch('/upload-resume', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus(`✅ ${result.message} (${result.chunks_processed} chunks processed)`, 'success');
+                    resetUploadForm();
+                    refreshSources();
+                } else {
+                    showStatus(`❌ Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Upload failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function analyzeLinkedIn() {
+            const url = document.getElementById('linkedinUrl').value;
+            if (!url) {
+                showStatus('❌ Please enter a LinkedIn URL', 'error');
+                return;
+            }
+
+            const sourceId = document.getElementById('linkedinSourceId').value;
+            const requestData = { url };
+            if (sourceId) {
+                requestData.source_id = sourceId;
+            }
+
+            showStatus('Analyzing LinkedIn profile...', 'info');
+
+            try {
+                const response = await fetch('/analyze-linkedin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus(`✅ ${result.message} (${result.chunks_processed} chunks processed)`, 'success');
+                    document.getElementById('linkedinUrl').value = '';
+                    document.getElementById('linkedinSourceId').value = '';
+                    refreshSources();
+                } else {
+                    showStatus(`❌ Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Analysis failed: ${error.message}`, 'error');
+            }
+        }
+
+        function resetUploadForm() {
+            selectedFile = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('sourceId').value = '';
+            document.getElementById('uploadBtn').disabled = true;
+            
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.innerHTML = `
+                <div class="upload-icon">📤</div>
+                <h3>Upload Resume</h3>
+                <p>Drag & drop a PDF or Word document here, or click to browse</p>
+            `;
+        }
+
+        async function refreshSources() {
+            try {
+                const response = await fetch('/sources');
+                const result = await response.json();
+                
+                updateSourcesList(result.sources);
+                updateChatSourceFilter(result.sources);
+            } catch (error) {
+                console.error('Failed to refresh sources:', error);
+            }
+        }
+
+        function updateSourcesList(sources) {
+            const sourcesList = document.getElementById('sourcesList');
+            const sourcesContent = document.getElementById('sourcesContent');
+            
+            if (sources.length === 0) {
+                sourcesList.style.display = 'none';
+                return;
+            }
+
+            sourcesList.style.display = 'block';
+            sourcesContent.innerHTML = sources.map(source => `
+                <div class="source-item">
+                    <div class="source-info">
+                        <div class="source-id">${source.source_id}</div>
+                        <div class="source-type">${source.source_type} (${source.chunks} chunks)</div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteSource('${source.source_id}')">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function updateChatSourceFilter(sources) {
+            const select = document.getElementById('chatSourceFilter');
+            select.innerHTML = '<option value="">All sources</option>';
+            
+            sources.forEach(source => {
+                const option = document.createElement('option');
+                option.value = source.source_id;
+                option.textContent = `${source.source_id} (${source.source_type})`;
+                select.appendChild(option);
+            });
+        }
+
+        async function deleteSource(sourceId) {
+            if (!confirm(`Are you sure you want to delete "${sourceId}"?`)) return;
+
+            try {
+                const response = await fetch(`/sources/${sourceId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus(`✅ ${result.message}`, 'success');
+                    refreshSources();
+                } else {
+                    showStatus(`❌ Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Delete failed: ${error.message}`, 'error');
+            }
+        }
+
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const question = input.value.trim();
+            
+            if (!question) return;
+
+            const sourceFilter = document.getElementById('chatSourceFilter').value;
+            
+            addMessage('user', question);
+            input.value = '';
+
+            const messagesContainer = document.getElementById('messages');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message assistant loading';
+            loadingDiv.innerHTML = '<div class="message-meta">Assistant</div><div>Thinking...</div>';
+            messagesContainer.appendChild(loadingDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            try {
+                const requestData = { question };
+                if (sourceFilter) {
+                    requestData.source_id = sourceFilter;
+                }
+
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                messagesContainer.removeChild(loadingDiv);
+
+                if (response.ok) {
+                    addMessage('assistant', result.answer, result.citations, result.sources_used);
+                } else {
+                    addMessage('assistant', `Error: ${result.detail}`, [], []);
+                }
+            } catch (error) {
+                messagesContainer.removeChild(loadingDiv);
+                addMessage('assistant', `Error: ${error.message}`, [], []);
+            }
+        }
+
+        function addMessage(sender, content, citations = [], sources = []) {
+            const messagesContainer = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            let sourcesHtml = '';
+            if (sources.length > 0) {
+                sourcesHtml = `
+                    <div class="sources">
+                        <div class="sources-title">Sources used:</div>
+                        ${sources.join(', ')}
+                    </div>
+                `;
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="message-meta">${sender === 'user' ? 'You' : 'Assistant'}</div>
+                <div>${content}</div>
+                ${sourcesHtml}
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>
