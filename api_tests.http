@@ -1,0 +1,26 @@
+### LLMOps RAG Lab API Tests
+### Use with REST Client extension in VS Code
+
+@baseUrl = http://localhost:8001
+
+### Health Check
+GET {{baseUrl}}/health
+
+### Test Chat Endpoint
+POST {{baseUrl}}/chat
+Content-Type: application/json
+
+{
+    "question": "What does this project do?"
+}
+
+### Test with different question
+POST {{baseUrl}}/chat
+Content-Type: application/json
+
+{
+    "question": "How does RAG work?"
+}
+
+### Get API Documentation (opens in browser)
+GET {{baseUrl}}/docs

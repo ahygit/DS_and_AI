@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment variables
+.env
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+.qdrant/
+.mlflow/
+mlartifacts/
+.docker/
+
+# Logs
+*.log
+logs/
+
+# Virtual environments
+llmops_env/
+venv/
+env/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Model files (if large)
+*.bin
+*.safetensors
+models/
+
+# Data files (if sensitive)
+# data/
+# Uncomment above if data contains sensitive information
+
+# Docker
+.dockerignore
+
+# MLflow
+mlruns/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# pytest
+.pytest_cache/
+
+# Coverage reports
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml

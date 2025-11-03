@@ -1,0 +1,37 @@
+{
+    "folders": [
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "./.venv/Scripts/python.exe",
+        "python.terminal.activateEnvironment": true,
+        "python.analysis.autoImportCompletions": true,
+        "python.linting.enabled": true,
+        "python.linting.pylintEnabled": false,
+        "python.linting.flake8Enabled": true,
+        "python.formatting.provider": "black",
+        "files.exclude": {
+            "**/__pycache__": true,
+            "**/*.pyc": true,
+            ".venv": false
+        },
+        "terminal.integrated.defaultProfile.windows": "PowerShell",
+        "rest-client.environmentVariables": {
+            "local": {
+                "baseUrl": "http://localhost:8001"
+            }
+        }
+    },
+    "extensions": {
+        "recommendations": [
+            "ms-python.python",
+            "ms-python.vscode-pylance",
+            "ms-vscode.powershell",
+            "ms-vscode.vscode-docker",
+            "humao.rest-client",
+            "ms-python.black-formatter"
+        ]
+    }
+}

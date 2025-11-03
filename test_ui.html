@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLMOps RAG Lab - Interactive Tester</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fafafa;
+        }
+        .section h2 {
+            color: #555;
+            margin-top: 0;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            resize: vertical;
+        }
+        button {
+            background-color: #007acc;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px 10px 0;
+        }
+        button:hover {
+            background-color: #005c99;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .response {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            background-color: white;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            border-color: #4caf50;
+            background-color: #f1f8e9;
+        }
+        .error {
+            border-color: #f44336;
+            background-color: #ffebee;
+        }
+        .loading {
+            border-color: #ff9800;
+            background-color: #fff3e0;
+        }
+        .question-buttons {
+            margin: 10px 0;
+        }
+        .question-btn {
+            background-color: #28a745;
+            margin: 5px;
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+        .question-btn:hover {
+            background-color: #218838;
+        }
+        .citation {
+            background-color: #e3f2fd;
+            padding: 5px 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+            border-left: 4px solid #2196f3;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-online { background-color: #4caf50; }
+        .status-offline { background-color: #f44336; }
+        .status-checking { background-color: #ff9800; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 LLMOps RAG Lab - Interactive Tester</h1>
+        
+        <!-- Health Check Section -->
+        <div class="section">
+            <h2>🔍 Health Check</h2>
+            <p>Check if the RAG system is running properly:</p>
+            <button onclick="checkHealth()">Check System Health</button>
+            <div id="healthStatus">
+                <span class="status-indicator status-checking"></span>
+                Click "Check System Health" to verify the system is running
+            </div>
+        </div>
+
+        <!-- RAG Testing Section -->
+        <div class="section">
+            <h2>💬 RAG Chat Testing</h2>
+            <p>Ask questions and see how the RAG system responds:</p>
+            
+            <div class="question-buttons">
+                <strong>Quick Test Questions:</strong><br>
+                <button class="question-btn" onclick="setQuestion('What does this project do?')">What does this project do?</button>
+                <button class="question-btn" onclick="setQuestion('How does RAG work?')">How does RAG work?</button>
+                <button class="question-btn" onclick="setQuestion('What is this lab about?')">What is this lab about?</button>
+                <button class="question-btn" onclick="setQuestion('Explain Qdrant and Ollama')">Explain Qdrant and Ollama</button>
+            </div>
+
+            <textarea id="questionInput" placeholder="Enter your question here..."></textarea>
+            <br>
+            <button onclick="askQuestion()" id="askBtn">Ask Question</button>
+            <button onclick="clearResponse()">Clear Response</button>
+            
+            <div id="chatResponse" class="response">
+                Response will appear here...
+            </div>
+        </div>
+
+        <!-- Instructions Section -->
+        <div class="section">
+            <h2>📖 Instructions</h2>
+            <ol>
+                <li><strong>Start the server:</strong> Make sure your FastAPI server is running on port 8002</li>
+                <li><strong>Health Check:</strong> Click "Check System Health" to verify everything is working</li>
+                <li><strong>Ask Questions:</strong> Use the quick buttons or type your own questions</li>
+                <li><strong>Review Responses:</strong> Check the generated answers and citations</li>
+            </ol>
+            
+            <p><strong>API Endpoints:</strong></p>
+            <ul>
+                <li>Health: <a href="http://localhost:8002/health" target="_blank">http://localhost:8002/health</a></li>
+                <li>Interactive Docs: <a href="http://localhost:8002/docs" target="_blank">http://localhost:8002/docs</a></li>
+                <li>Alternative Docs: <a href="http://localhost:8002/redoc" target="_blank">http://localhost:8002/redoc</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8002';
+        
+        // Check system health
+        async function checkHealth() {
+            const statusEl = document.getElementById('healthStatus');
+            statusEl.innerHTML = '<span class="status-indicator status-checking"></span>Checking system health...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                if (data.ok) {
+                    statusEl.innerHTML = '<span class="status-indicator status-online"></span>✅ System is healthy and ready!';
+                } else {
+                    statusEl.innerHTML = '<span class="status-indicator status-offline"></span>❌ System health check failed';
+                }
+            } catch (error) {
+                statusEl.innerHTML = '<span class="status-indicator status-offline"></span>❌ Cannot connect to server. Make sure it\'s running on port 8002.';
+            }
+        }
+        
+        // Set question in textarea
+        function setQuestion(question) {
+            document.getElementById('questionInput').value = question;
+        }
+        
+        // Ask question to RAG system
+        async function askQuestion() {
+            const questionInput = document.getElementById('questionInput');
+            const responseEl = document.getElementById('chatResponse');
+            const askBtn = document.getElementById('askBtn');
+            
+            const question = questionInput.value.trim();
+            if (!question) {
+                alert('Please enter a question!');
+                return;
+            }
+            
+            // Update UI for loading state
+            askBtn.disabled = true;
+            askBtn.textContent = 'Processing...';
+            responseEl.className = 'response loading';
+            responseEl.innerHTML = '🤔 Thinking... (This may take 10-30 seconds)';
+            
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ question: question })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Success response
+                    responseEl.className = 'response success';
+                    
+                    let html = `
+                        <h3>🤖 Answer:</h3>
+                        <p><strong>${data.answer}</strong></p>
+                        
+                        <h3>📚 Citations (${data.citations.length} found):</h3>
+                    `;
+                    
+                    if (data.citations && data.citations.length > 0) {
+                        data.citations.forEach((citation, index) => {
+                            html += `
+                                <div class="citation">
+                                    <strong>Citation ${index + 1}:</strong> ${citation.doc_id} 
+                                    (Similarity Score: ${citation.score.toFixed(3)})
+                                </div>
+                            `;
+                        });
+                    } else {
+                        html += '<p><em>No citations found</em></p>';
+                    }
+                    
+                    responseEl.innerHTML = html;
+                } else {
+                    // Error response
+                    responseEl.className = 'response error';
+                    responseEl.innerHTML = `
+                        <h3>❌ Error:</h3>
+                        <p>Status: ${response.status}</p>
+                        <p>Message: ${data.message || 'Unknown error'}</p>
+                    `;
+                }
+            } catch (error) {
+                // Network error
+                responseEl.className = 'response error';
+                responseEl.innerHTML = `
+                    <h3>❌ Connection Error:</h3>
+                    <p>Could not connect to the RAG system.</p>
+                    <p>Make sure the server is running on port 8002.</p>
+                    <p>Error: ${error.message}</p>
+                `;
+            } finally {
+                // Reset button
+                askBtn.disabled = false;
+                askBtn.textContent = 'Ask Question';
+            }
+        }
+        
+        // Clear response area
+        function clearResponse() {
+            document.getElementById('chatResponse').innerHTML = 'Response will appear here...';
+            document.getElementById('chatResponse').className = 'response';
+        }
+        
+        // Auto-check health on page load
+        window.addEventListener('load', checkHealth);
+        
+        // Allow Enter key to submit question
+        document.getElementById('questionInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                askQuestion();
+            }
+        });
+    </script>
+</body>
+</html>
