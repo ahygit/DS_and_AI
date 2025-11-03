@@ -1,14 +1,12 @@
 import os
 import uuid
 import tempfile
-import requests
 from typing import List, Dict, Any, Optional
 from fastapi import FastAPI, Body, UploadFile, File, Form, HTTPException
 from fastapi.responses import RedirectResponse, HTMLResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
 import io
-import re
 from pathlib import Path
 
 from qdrant_client import QdrantClient
@@ -16,16 +14,14 @@ from qdrant_client.http.models import Filter, SearchRequest, PointStruct, Vector
 
 # Document processing imports
 import PyPDF2
-from docx import Document as DocxDocument
-from bs4 import BeautifulSoup
 import numpy as np
 
 from openai import OpenAI
 
 load_dotenv()
 
-app = FastAPI(title="Resume & LinkedIn Profile Analyzer", version="1.0.0", 
-              description="AI-powered resume and LinkedIn profile analysis system")
+app = FastAPI(title="PDF Resume Analyzer", version="1.0.0", 
+              description="AI-powered PDF resume analysis system with intelligent Q&A")
 
 # Env
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
@@ -70,47 +66,6 @@ def extract_text_from_pdf(file_content: bytes) -> str:
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error processing PDF: {str(e)}")
 
-def extract_text_from_docx(file_content: bytes) -> str:
-    """Extract text from Word document"""
-    try:
-        doc = DocxDocument(io.BytesIO(file_content))
-        text = ""
-        for paragraph in doc.paragraphs:
-            text += paragraph.text + "\n"
-        return text.strip()
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing Word document: {str(e)}")
-
-def scrape_linkedin_profile(url: str) -> str:
-    """Scrape LinkedIn profile (basic public info only)"""
-    try:
-        # Note: This is a basic implementation. For production, consider using LinkedIn API
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-        }
-        response = requests.get(url, headers=headers, timeout=10)
-        response.raise_for_status()
-        
-        soup = BeautifulSoup(response.content, 'html.parser')
-        
-        # Extract basic information (this is limited due to LinkedIn's restrictions)
-        profile_text = ""
-        
-        # Try to extract visible text
-        for element in soup.find_all(['h1', 'h2', 'h3', 'p', 'span']):
-            text = element.get_text().strip()
-            if text and len(text) > 10:  # Filter out very short text
-                profile_text += text + "\n"
-        
-        if not profile_text.strip():
-            raise HTTPException(status_code=400, detail="Could not extract profile information. LinkedIn may be blocking automated access.")
-        
-        return profile_text.strip()
-    except requests.RequestException as e:
-        raise HTTPException(status_code=400, detail=f"Error accessing LinkedIn profile: {str(e)}")
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error processing LinkedIn profile: {str(e)}")
-
 def ensure_collection(dim: int):
     """Ensure the collection exists"""
     try:
@@ -128,8 +83,8 @@ def ensure_collection(dim: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error with vector database: {str(e)}")
 
-def store_resume_vectors(text: str, source_id: str, source_type: str):
-    """Store resume/profile text as vectors in Qdrant"""
+def store_resume_vectors(text: str, source_id: str, source_type: str = "resume"):
+    """Store resume text as vectors in Qdrant"""
     chunks = chunk_text(text)
     if not chunks:
         raise HTTPException(status_code=400, detail="No text content found to process")
@@ -166,11 +121,7 @@ def store_resume_vectors(text: str, source_id: str, source_type: str):
 # Pydantic models
 class ChatRequest(BaseModel):
     question: str
-    source_id: Optional[str] = None  # Filter by specific resume/profile
-
-class LinkedInRequest(BaseModel):
-    url: str
-    source_id: Optional[str] = None  # Custom identifier
+    source_id: Optional[str] = None  # Filter by specific resume
 
 class AnalysisResponse(BaseModel):
     message: str
@@ -185,37 +136,49 @@ class ChatResponse(BaseModel):
 # API Endpoints
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse(url="/docs")
+    return RedirectResponse(url="/ui")
 
 @app.get("/ui", response_class=HTMLResponse, include_in_schema=False)
 def ui():
     """Serve the interactive testing UI"""
+    # Get the project root directory (parent of app directory)
+    app_dir = Path(__file__).parent
+    project_root = app_dir.parent
+    
+    # Try to find pdf_resume_ui.html first, then fall back to other UI files
+    pdf_ui_path = project_root / "pdf_resume_ui.html"
+    resume_ui_path = project_root / "resume_ui.html"
+    test_ui_path = project_root / "test_ui.html"
+    
     try:
-        with open("resume_ui.html", "r", encoding="utf-8") as f:
-            return HTMLResponse(content=f.read())
-    except FileNotFoundError:
-        # Fallback to original UI if new one doesn't exist yet
-        try:
-            with open("test_ui.html", "r", encoding="utf-8") as f:
+        if pdf_ui_path.exists():
+            with open(pdf_ui_path, "r", encoding="utf-8") as f:
                 return HTMLResponse(content=f.read())
-        except FileNotFoundError:
-            return HTMLResponse(content="<h1>UI file not found</h1><p>Make sure resume_ui.html is in the project root directory.</p>")
+        elif resume_ui_path.exists():
+            with open(resume_ui_path, "r", encoding="utf-8") as f:
+                return HTMLResponse(content=f.read())
+        elif test_ui_path.exists():
+            with open(test_ui_path, "r", encoding="utf-8") as f:
+                return HTMLResponse(content=f.read())
+        else:
+            return HTMLResponse(content=f"<h1>UI file not found</h1><p>Checked paths:<br>- {pdf_ui_path}<br>- {resume_ui_path}<br>- {test_ui_path}</p>")
+    except Exception as e:
+        return HTMLResponse(content=f"<h1>Error loading UI</h1><p>Error: {str(e)}</p><p>Working directory: {os.getcwd()}</p><p>Project root: {project_root}</p>")
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "Resume & LinkedIn Profile Analyzer"}
+    return {"ok": True, "service": "PDF Resume Analyzer"}
 
 @app.post("/upload-resume", response_model=AnalysisResponse)
 async def upload_resume(
     file: UploadFile = File(...),
     source_id: Optional[str] = Form(None)
 ):
-    """Upload and analyze a resume (PDF or Word document)"""
+    """Upload and analyze a PDF resume"""
     
-    # Validate file type
-    allowed_types = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"]
-    if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail="Only PDF and Word documents are supported")
+    # Validate file type - PDF only
+    if file.content_type != "application/pdf":
+        raise HTTPException(status_code=400, detail="Only PDF files are supported")
     
     # Generate source ID if not provided
     if not source_id:
@@ -224,49 +187,24 @@ async def upload_resume(
     # Read file content
     file_content = await file.read()
     
-    # Extract text based on file type
-    if file.content_type == "application/pdf":
-        text = extract_text_from_pdf(file_content)
-    else:  # Word document
-        text = extract_text_from_docx(file_content)
+    # Extract text from PDF
+    text = extract_text_from_pdf(file_content)
     
     if not text.strip():
-        raise HTTPException(status_code=400, detail="No text content found in the uploaded file")
+        raise HTTPException(status_code=400, detail="No text content found in the PDF file")
     
     # Store in vector database
     chunks_processed = store_resume_vectors(text, source_id, "resume")
     
     return AnalysisResponse(
-        message=f"Resume successfully processed and stored",
-        source_id=source_id,
-        chunks_processed=chunks_processed
-    )
-
-@app.post("/analyze-linkedin", response_model=AnalysisResponse)
-def analyze_linkedin(request: LinkedInRequest):
-    """Analyze a LinkedIn profile from URL"""
-    
-    # Generate source ID if not provided
-    source_id = request.source_id or f"linkedin_{uuid.uuid4().hex[:8]}"
-    
-    # Scrape LinkedIn profile
-    profile_text = scrape_linkedin_profile(request.url)
-    
-    if not profile_text.strip():
-        raise HTTPException(status_code=400, detail="No profile information could be extracted")
-    
-    # Store in vector database
-    chunks_processed = store_resume_vectors(profile_text, source_id, "linkedin")
-    
-    return AnalysisResponse(
-        message=f"LinkedIn profile successfully processed and stored",
+        message=f"PDF resume successfully processed and stored",
         source_id=source_id,
         chunks_processed=chunks_processed
     )
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
-    """Chat with the resume/profile analyzer"""
+    """Chat with the PDF resume analyzer"""
     
     # Generate query embedding
     q_vec = embed([req.question])[0]
@@ -292,7 +230,7 @@ def chat(req: ChatRequest):
     
     if not results:
         return ChatResponse(
-            answer="I couldn't find any relevant information to answer your question. Please make sure you have uploaded a resume or analyzed a LinkedIn profile first.",
+            answer="I couldn't find any relevant information to answer your question. Please make sure you have uploaded a PDF resume first.",
             citations=[],
             sources_used=[]
         )
@@ -321,14 +259,14 @@ def chat(req: ChatRequest):
     context_block = "\n\n---\n".join(contexts)
     
     # Create specialized prompt for resume analysis
-    prompt = f"""You are an expert resume and career analyst. Use the provided resume/profile information to answer the user's question accurately and professionally.
+    prompt = f"""You are an expert resume and career analyst. Use the provided resume information to answer the user's question accurately and professionally.
 
-Resume/Profile Context:
+Resume Information:
 {context_block}
 
 Question: {req.question}
 
-Please provide a detailed, professional answer based on the resume/profile information. Include specific examples and details from the context when relevant. If the information is not available in the context, clearly state that."""
+Please provide a detailed, professional answer based on the resume information. Include specific examples and details from the context when relevant. If the information is not available in the context, clearly state that."""
 
     # Call Ollama
     try:

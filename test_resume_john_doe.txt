@@ -1,0 +1,58 @@
+JOHN DOE
+Software Engineer
+
+CONTACT INFORMATION
+Email: john.doe@email.com
+Phone: (555) 123-4567
+Location: San Francisco, CA
+
+PROFESSIONAL SUMMARY
+Experienced Full Stack Software Engineer with 5+ years of experience in web development, 
+cloud technologies, and agile methodologies. Proficient in Python, JavaScript, React, 
+and AWS services. Strong problem-solving skills and passion for building scalable applications.
+
+TECHNICAL SKILLS
+Programming Languages: Python, JavaScript, TypeScript, Java, SQL
+Web Technologies: React, Node.js, Express, HTML5, CSS3, REST APIs
+Databases: PostgreSQL, MongoDB, Redis
+Cloud Platforms: AWS (EC2, S3, Lambda, RDS), Docker, Kubernetes
+Tools & Frameworks: Git, Jest, pytest, FastAPI, Django
+
+WORK EXPERIENCE
+
+Senior Software Engineer | Tech Innovations Inc. | 2022 - Present
+• Led development of microservices architecture serving 1M+ daily users
+• Implemented CI/CD pipelines reducing deployment time by 60%
+• Mentored junior developers and conducted code reviews
+• Technologies: Python, FastAPI, AWS, PostgreSQL, Docker
+
+Software Engineer | StartupXYZ | 2020 - 2022
+• Built responsive web applications using React and Node.js
+• Integrated third-party APIs and payment processing systems
+• Optimized database queries improving performance by 40%
+• Technologies: JavaScript, React, Express, MongoDB
+
+Junior Developer | WebSolutions LLC | 2019 - 2020
+• Developed and maintained client websites using modern web technologies
+• Collaborated with design team to implement user-friendly interfaces
+• Fixed bugs and implemented new features based on client requirements
+• Technologies: HTML, CSS, JavaScript, PHP, MySQL
+
+EDUCATION
+Bachelor of Science in Computer Science
+University of California, Berkeley | 2015 - 2019
+
+PROJECTS
+E-Commerce Platform (2023)
+• Built full-stack e-commerce application with payment integration
+• Implemented real-time inventory management system
+• Technologies: React, Python, FastAPI, PostgreSQL, Stripe API
+
+Task Management App (2022)
+• Developed collaborative task management application
+• Implemented real-time updates using WebSockets
+• Technologies: Vue.js, Node.js, Socket.io, MongoDB
+
+CERTIFICATIONS
+• AWS Certified Developer - Associate (2023)
+• MongoDB Certified Developer (2022)
